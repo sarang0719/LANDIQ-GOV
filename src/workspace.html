@@ -78,9 +78,7 @@
     </section>
     <div class="section-title"><h2>Quick services</h2></div>
     <div class="services">
-      @for(s of [['Land Search','Find a survey record','search'],['Smart Deed
-      Studio','Prepare a local draft','file-pen-line'],['Risk
-      Assessment','Review parcel checks','shield-check']];track s[0]){<button
+      @for(s of [['Land Search','Find a survey record','search'],['Smart Deed Studio','Prepare a local draft','file-pen-line'],['Risk Assessment','Review parcel checks','shield-check']];track s[0]){<button
         (click)="go(s[0])"
       >
         <span class="tile-icon"><ui-icon [name]="s[2]" /></span
@@ -132,9 +130,7 @@
             </tr>
           </thead>
           <tbody>
-            @for(r of (page==='Overview'?parcels.slice(0,3):page==='Land
-            Search'?rows:parcels);track r.survey){@if(page!=='Property
-            Watch'||watched.includes(r.survey)){
+            @for(r of (page==='Overview'?parcels.slice(0,3):page==='Land Search'?rows:parcels);track r.survey){@if(page!=='Property Watch'||watched.includes(r.survey)){
             <tr>
               <td>
                 <button
@@ -225,17 +221,13 @@
     </div>
     } @if(page==='Smart Deed Studio'){@for(key of [idx];track key){
     <section class="panel"><draft-editor [index]="key" /></section>
-    }} @if(page==='Digital Land Identity'||page==='Final Reports'||page==='Risk
-    Assessment'){
+    }} @if(page==='Digital Land Identity'||page==='Final Reports'||page==='Risk Assessment'){
     <section class="panel">
       <span class="overline">SYNTHETIC LAND RECORD</span>
       <h2>Survey {{p.survey}}</h2>
       <dl>
         @for(f of
-        [['Village',p.village],['District',p.district],['Extent',p.area+'
-        acres'],['Classification',p.use],['Recorded owner',p.owner],['Boundary
-        check',p.review?'Sample boundary discrepancy flagged':'Sample boundaries
-        agree']];track f[0]){
+        [['Village',p.village],['District',p.district],['Extent',p.area+' acres'],['Classification',p.use],['Recorded owner',p.owner],['Boundary check',p.review?'Sample boundary discrepancy flagged':'Sample boundaries agree']];track f[0]){
         <div>
           <dt>{{f[0]}}</dt>
           <dd>{{f[1]}}</dd>
@@ -273,8 +265,7 @@
       </div>
       <h2>
         {{value>=0 && rate>=0 &&
-        rate<=100?'₹'+(value*rate/100).toLocaleString('en-IN'):'Enter a valid
-        value and rate'}}
+        rate<=100?'₹'+(value*rate/100).toLocaleString('en-IN'):'Enter a valid value and rate'}}
       </h2>
     </section>
     } }}
