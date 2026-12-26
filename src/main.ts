@@ -15,7 +15,17 @@ import { MatButtonModule } from "@angular/material/button";
 import type { Editor } from "@tiptap/core";
 
 import { gsap } from "gsap";
-import { groups, icons, parcels, live } from "./data";
+import {
+  groups,
+  icons,
+  parcels,
+  live,
+  stages,
+  applications,
+  approvals,
+  auditLog,
+  historyFor,
+} from "./data";
 import type { mountTwin } from "./twin";
 import template from "./workspace.html?raw";
 import "./style.css";
@@ -181,6 +191,24 @@ class Workspace implements OnDestroy {
   rate = 2;
   status = "";
   watched: string[] = read("watch", []);
+  stages = stages;
+  applications = applications;
+  approvals = approvals;
+  auditLog = auditLog;
+  historyOf = historyFor;
+  approvalRef = "";
+  approvalChecked = false;
+  verified: (typeof approvals)[number] | null = null;
+  get noPicker() {
+    return ["Approval Verification", "Registration Tracker", "Audit Logs"].includes(
+      this.page,
+    );
+  }
+  verifyApproval() {
+    const ref = this.approvalRef.trim().toUpperCase();
+    this.verified = approvals.find((a) => a.ref === ref) ?? null;
+    this.approvalChecked = true;
+  }
   get p() {
     return parcels[this.idx];
   }

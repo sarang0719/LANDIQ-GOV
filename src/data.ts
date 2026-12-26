@@ -131,4 +131,35 @@ export const live = new Set([
   "Property Watch",
   "Final Reports",
   "Registration Calculator",
+  "Ownership History",
+  "Approval Verification",
+  "Registration Tracker",
+  "Audit Logs",
 ]);
+export const stages = ["Submitted", "Verified", "Fee paid", "Registered"];
+export const applications = [
+  { token: "REG-TN-2026-0113", survey: "125/2A", stage: 2, updated: "2026-12-18" },
+  { token: "REG-TN-2026-0127", survey: "84/1B", stage: 3, updated: "2026-12-20" },
+  { token: "REG-TN-2026-0139", survey: "216/3", stage: 1, updated: "2026-12-22" },
+  { token: "REG-TN-2026-0144", survey: "109/1", stage: 0, updated: "2026-12-24" },
+];
+export const approvals = [
+  { ref: "APR-TN-2026-041", survey: "125/2A", status: "Approved", issued: "2026-11-30" },
+  { ref: "APR-TN-2026-058", survey: "216/3", status: "Pending review", issued: "Not issued" },
+  { ref: "APR-TN-2026-063", survey: "43/2B", status: "Approved", issued: "2026-12-05" },
+  { ref: "APR-TN-2026-071", survey: "109/1", status: "Returned for correction", issued: "Not issued" },
+];
+export const auditLog = [
+  { time: "2026-12-24 10:12", actor: "Sample user LW", action: "Viewed land identity", target: "216/3" },
+  { time: "2026-12-24 10:14", actor: "Sample user LW", action: "Exported report", target: "216/3" },
+  { time: "2026-12-24 10:20", actor: "Sample user LW", action: "Watched parcel", target: "216/3" },
+  { time: "2026-12-23 16:02", actor: "System", action: "Boundary review flagged", target: "109/1" },
+];
+export function historyFor(survey: string) {
+  const p = parcels.find((x) => x.survey === survey) ?? parcels[0];
+  return [
+    { date: "1998-04-10", event: "Parcel created by subdivision", party: "Sample prior holder" },
+    { date: "2011-09-02", event: "Sale registered", party: "Sample prior holder to " + p.owner },
+    { date: "2019-01-15", event: "Survey record updated", party: "Sample surveyor" },
+  ];
+}

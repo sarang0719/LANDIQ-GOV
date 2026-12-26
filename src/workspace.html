@@ -186,7 +186,7 @@
       </button>
     </section>
     } @else{
-    <label class="picker"
+    @if(!noPicker){<label class="picker"
       >Selected parcel
       <select [value]="idx" (change)="go(page,+$any($event.target).value)">
         @for(r of parcels;track r.survey){
@@ -195,7 +195,7 @@
         </option>
         }
       </select></label
-    >
+    >}
     @if(page==='3D Land Digital Twin'||page==='Boundary Mapping'){
     <section class="viewer">
       <land-twin
@@ -267,6 +267,99 @@
         {{value>=0 && rate>=0 &&
         rate<=100?'₹'+(value*rate/100).toLocaleString('en-IN'):'Enter a valid value and rate'}}
       </h2>
+    </section>
+    } @if(page==='Ownership History'){
+    <section class="panel">
+      <span class="overline">SAMPLE LAND RECORD</span>
+      <h2>Survey {{p.survey}} · ownership history</h2>
+      <ol class="timeline">
+        @for(e of historyOf(p.survey);track e.date){
+        <li>
+          <time>{{e.date}}</time>
+          <div><strong>{{e.event}}</strong><small>{{e.party}}</small></div>
+        </li>
+        }
+      </ol>
+      <p class="note">Illustrative entries for demonstration. Not a legal title history.</p>
+    </section>
+    } @if(page==='Approval Verification'){
+    <section class="panel">
+      <h2>Check an approval reference</h2>
+      <p>Enter the reference printed on a sample approval letter.</p>
+      <form class="filters" (submit)="$event.preventDefault(); verifyApproval()">
+        <input
+          aria-label="Approval reference"
+          placeholder="APR-TN-2026-041"
+          [value]="approvalRef"
+          (input)="approvalRef=$any($event.target).value"
+        />
+        <button class="primary" type="submit">Verify</button>
+      </form>
+      @if(verified){
+      <dl>
+        <div><dt>Reference</dt><dd>{{verified.ref}}</dd></div>
+        <div><dt>Survey number</dt><dd>{{verified.survey}}</dd></div>
+        <div><dt>Status</dt><dd>{{verified.status}}</dd></div>
+        <div><dt>Issued</dt><dd>{{verified.issued}}</dd></div>
+      </dl>
+      } @else if(approvalChecked){
+      <p class="empty">No matching approval in the sample records.</p>
+      }
+    </section>
+    } @if(page==='Registration Tracker'){
+    <section class="records">
+      <div class="section-title"><h2>Sample applications</h2></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Survey number</th>
+              <th>Stage</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(a of applications;track a.token){
+            <tr>
+              <td>{{a.token}}</td>
+              <td>{{a.survey}}</td>
+              <td>
+                <span class="tag">{{stages[a.stage]}}</span>
+                <small>Step {{a.stage+1}} of {{stages.length}}</small>
+              </td>
+              <td>{{a.updated}}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    } @if(page==='Audit Logs'){
+    <section class="records">
+      <div class="section-title"><h2>Sample audit entries</h2></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Actor</th>
+              <th>Action</th>
+              <th>Target</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(e of auditLog;track e.time+e.action){
+            <tr>
+              <td>{{e.time}}</td>
+              <td>{{e.actor}}</td>
+              <td>{{e.action}}</td>
+              <td>{{e.target}}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </section>
     } }}
     <p aria-live="polite">{{status}}</p>
