@@ -144,3 +144,37 @@ test("planned services show a status page and return to overview", async ({
     page.getByRole("heading", { name: "Workspace overview" }),
   ).toBeVisible();
 });
+test("ownership history follows the selected parcel", async ({ page }) => {
+  await page.locator("nav").getByText("Ownership History").click();
+  await expect(
+    page.getByRole("heading", { name: "Survey 125/2A · ownership history" }),
+  ).toBeVisible();
+  await expect(page.locator(".timeline li")).toHaveCount(3);
+  await expect(page.getByText("Sale registered")).toBeVisible();
+  await page.getByLabel("Selected parcel").selectOption("1");
+  await expect(
+    page.getByRole("heading", { name: "Survey 84/1B · ownership history" }),
+  ).toBeVisible();
+});
+test("approval verification finds known references only", async ({ page }) => {
+  await page.locator("nav").getByText("Approval Verification").click();
+  await expect(page.getByLabel("Selected parcel")).toHaveCount(0);
+  await page.getByLabel("Approval reference").fill("apr-tn-2026-041");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+  await page.getByLabel("Approval reference").fill("APR-TN-0000-000");
+  await page.getByRole("button", { name: "Verify" }).click();
+  await expect(
+    page.getByText("No matching approval in the sample records."),
+  ).toBeVisible();
+});
+test("registration tracker and audit log list sample records", async ({
+  page,
+}) => {
+  await page.locator("nav").getByText("Registration Tracker").click();
+  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(page.getByText("Fee paid", { exact: true })).toBeVisible();
+  await page.locator("nav").getByText("Audit Logs").click();
+  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(page.getByText("Exported report")).toBeVisible();
+});

@@ -19,8 +19,9 @@ Open the loopback address printed by Vite. The workspace loads its icons, fonts 
 - Rotate a Three.js parcel model, zoom and toggle its boundary.
 - Edit a preliminary deed in Tiptap using English or Tamil Unicode. Drafts and watched parcels persist in this browser's local storage.
 - Inspect sample boundary review flags, export a text parcel report and calculate an estimate with a user-entered sample rate.
+- Read a sample ownership history for a selected parcel, check an approval reference against sample approvals, follow sample registration applications and review sample audit entries.
 
-Angular and TypeScript power the UI, with Tailwind CSS, Angular Material and GSAP. The full service menu follows the intended platform structure. Planned services open a status page.
+Angular and TypeScript power the UI, with Tailwind CSS, Angular Material and GSAP. The full service menu follows the intended platform structure. The remaining services open a status page until their backend milestones are built.
 
 ## Verification
 
