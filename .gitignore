@@ -3,3 +3,8 @@ dist/
 test-results/
 playwright-report/
 .env
+
+.local/
+server/target/
+*.pyc
+__pycache__/

@@ -4,6 +4,7 @@ test.beforeEach(async ({ page }) => {
     throw e;
   });
   await page.goto("/");
+  await expect(page.getByRole("heading",{name:"Workspace overview"})).toBeVisible();
 });
 test("dashboard, district and village search, parcel watch and export", async ({
   page,
@@ -114,6 +115,33 @@ test("workspace stays usable with WebGL unavailable", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("button", { name: "View all records" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(6);
+});
+test("citizen can search PostGIS and cannot access officer reviews", async ({
+  page,
+}) => {
+  expect((await page.request.get("/api/reviews")).status()).toBe(403);
+  await expect(page.getByRole("button", { name: "Review queue" })).toHaveCount(
+    0,
+  );
+  const result = await page.request.get(
+    "/api/parcels?q=melur&district=Madurai",
+  );
+  const [parcel] = await result.json();
+  expect(parcel.survey).toBe("216/3");
+  expect(JSON.parse(parcel.geometry).coordinates[0]).toHaveLength(5);
+});
+test("six survey selections load their own imagery and elevation", async ({page}) => {
+  await page.getByRole("button",{name:"Explore digital twin"}).click();
+  const records = await (await page.request.get("/api/parcels")).json();
+  expect(records).toHaveLength(6);
+  for (const [i,record] of records.entries()) {
+    await page.getByLabel("Selected parcel").selectOption(String(i));
+    await expect(page.locator(".viewer .model-label")).toContainText(record.survey);
+    const grid=await (await page.request.get("/terrain/"+record.terrain+".json")).json();
+    const range=Math.round(Math.min(...grid.heights))+"–"+Math.round(Math.max(...grid.heights));
+    await expect(page.locator(".elevation")).toContainText(range);
+    await expect(page.locator(".viewer canvas")).toBeVisible();
+  }
 });
 test("land identity profile opens the selected survey record", async ({
   page,

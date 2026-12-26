@@ -1,173 +1,178 @@
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import type { Parcel } from "./data";
+
+interface TerrainGrid {
+  grid: number;
+  heights: number[];
+  left: number;
+  top: number;
+  size: number;
+  zoom: number;
+  latitude: number;
+}
+export async function loadTerrain(p: Parcel) {
+  const url = "/terrain/" + encodeURIComponent(p.terrain);
+  const [response, texture] = await Promise.all([
+    fetch(url + ".json"),
+    new T.TextureLoader().loadAsync(url + ".jpg"),
+  ]);
+  try {
+    if (!response.ok) throw Error("Elevation unavailable");
+    return { grid: (await response.json()) as TerrainGrid, texture };
+  } catch (error) {
+    texture.dispose();
+    throw error;
+  }
+}
+
 export function mountTwin(
   host: HTMLElement,
-  index: number,
+  parcel: Parcel,
   plan: boolean,
   boundary: boolean,
+  data: Awaited<ReturnType<typeof loadTerrain>>,
 ) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(0, 0);
-  renderer.outputColorSpace = T.SRGBColorSpace;
   host.append(renderer.domElement);
-  const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-6, 6, 5, -5, 0.1, 100);
-  const model = new T.Group();
-  scene.add(model);
-  model.scale.x = 1 - index * 0.045;
-  const materials = new Map<number, T.MeshStandardMaterial>();
-  function solid(
-    shape: T.BufferGeometry,
-    color: number,
-    x: number,
-    y: number,
-    z: number,
-  ) {
-    if (!materials.has(color))
-      materials.set(
-        color,
-        new T.MeshStandardMaterial({ color, flatShading: true }),
-      );
-    const m = new T.Mesh(shape, materials.get(color));
-    m.position.set(x, y, z);
-    model.add(m);
-    return m;
-  }
-  function box(
-    w: number,
-    h: number,
-    d: number,
-    c: number,
-    x: number,
-    y: number,
-    z: number,
-  ) {
-    return solid(new T.BoxGeometry(w, h, d), c, x, y, z);
-  }
-  box(8, 0.53, 6, 0x96744e, 0, -0.3, 0);
-  box(8, 0.12, 6, 0xba9465, 0, -0.1, 0);
-  box(8, 0.1, 6, 0x879e61, 0, 0, 0);
-  const crops = [0xb5c977, 0x789958, 0xc9b670, 0x91ac65, 0x739552, 0xaab969];
-  for (let i = 0; i < 6; i++) {
-    const x = ((i % 3) - 1) * 2.58,
-      z = (Math.floor(i / 3) - 0.5) * 2.85;
-    box(2.45, 0.06, 2.64, crops[(i + index) % 6], x, 0.07, z);
-    for (let j = 0; j < 10; j++)
-      box(
-        0.078,
-        0.055,
-        2.55,
-        crops[(i + index + 1) % 6],
-        x - 1.13 + j * 0.245,
-        0.11,
-        z,
-      );
-  }
-  box(7.9, 0.05, 0.28, 0xe0c7a1, 0, 0.14, 0);
-  box(0.28, 0.05, 5.9, 0xe0c7a1, 1.29, 0.14, 0);
-  function tree(x: number, z: number, h: number) {
-    solid(
-      new T.CylinderGeometry(0.055, 0.08, h * 0.65, 6),
-      0x755a40,
-      x,
-      h * 0.33 + 0.12,
-      z,
-    );
-    const crown = solid(
-      new T.IcosahedronGeometry(h * 0.44, 1),
-      0x42744c,
-      x,
-      h * 0.78 + 0.13,
-      z,
-    );
-    crown.scale.y = 1.25;
-  }
-  for (let i = 0; i < 12; i++) {
-    tree(-3.68 + i * 0.63, -2.64, 0.65 + 0.25 * Math.sin(i * 5));
-    if (i % 2 === 0) tree(-3.74, -2.2 + i * 0.43, 0.77);
-  }
-  box(1.05, 0.67, 0.86, 0xf6ead1, 2.4, 0.47, -1.15);
-  const roof = solid(
-    new T.ConeGeometry(0.9, 0.49, 4),
-    0xa35a3e,
-    2.4,
-    1.04,
-    -1.15,
+  const { grid, texture } = data;
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const world = 256 * 2 ** grid.zoom;
+  const width = 10,
+    metres =
+      (grid.size * 40075016.69 * Math.cos((grid.latitude * Math.PI) / 180)) /
+      world;
+  const base = Math.min(...grid.heights);
+  const elevation = (i: number) =>
+    (((grid.heights[i] - base) * width) / metres) * 2;
+  const scene = new T.Scene();
+  const geometry = new T.PlaneGeometry(
+    width,
+    width,
+    grid.grid - 1,
+    grid.grid - 1,
   );
-  roof.rotation.y = Math.PI * 0.25;
-  roof.scale.z = 0.88;
-  box(0.22, 0.43, 0.035, 0x536465, 2.4, 0.39, -0.71);
-  tree(3.35, -1.9, 0.9);
+  geometry.rotateX(-Math.PI / 2);
+  const vertices = geometry.attributes.position;
+  for (let i = 0; i < vertices.count; i++) vertices.setY(i, elevation(i));
+  geometry.computeVertexNormals();
+  const surface = new T.Mesh(
+    geometry,
+    new T.MeshStandardMaterial({ map: texture, roughness: 1 }),
+  );
+  scene.add(surface, new T.HemisphereLight(0xffffff, 0xd9ddce, 2));
+  const sunlight = new T.DirectionalLight(0xfff5d9, 1.0);
+  sunlight.position.set(-5, 9, -4);
+  scene.add(sunlight);
+  function position(lon: number, lat: number) {
+    const u = (((lon + 180) / 360) * world - grid.left) / grid.size;
+    const v =
+      (((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) *
+        world -
+        grid.top) /
+      grid.size;
+    const x = T.MathUtils.clamp(u * (grid.grid - 1), 0, grid.grid - 1);
+    const y = T.MathUtils.clamp(v * (grid.grid - 1), 0, grid.grid - 1);
+    const ix = Math.min(Math.floor(x), grid.grid - 2),
+      iy = Math.min(Math.floor(y), grid.grid - 2);
+    const a = iy * grid.grid + ix;
+    const h = T.MathUtils.lerp(
+      T.MathUtils.lerp(elevation(a), elevation(a + 1), x - ix),
+      T.MathUtils.lerp(
+        elevation(a + grid.grid),
+        elevation(a + grid.grid + 1),
+        x - ix,
+      ),
+      y - iy,
+    );
+    return new T.Vector3((u - 0.5) * width, h + 0.018, (v - 0.5) * width);
+  }
+  const ring: number[][] = JSON.parse(parcel.geometry).coordinates[0];
+  const corners = ring.map(([lon, lat]) => position(lon, lat));
+  const target = corners
+    .slice(0, -1)
+    .reduce((sum, v) => sum.add(v), new T.Vector3())
+    .divideScalar(corners.length - 1);
   const outline = new T.Group();
-  model.add(outline);
-  const corners = [
-    [-3.94, -2.94],
-    [3.94, -2.94],
-    [3.94, 2.94],
-    [-3.94, 2.94],
-  ];
-  corners.forEach(([x, z], i) => {
-    const [xx, zz] = corners[(i + 1) % 4];
-    const bar = box(
-      Math.abs(xx - x) + 0.035,
-      0.045,
-      Math.abs(zz - z) + 0.035,
-      0x94ffe4,
-      (x + xx) / 2,
-      0.19,
-      (z + zz) / 2,
+  scene.add(outline);
+  outline.visible = boundary;
+  for (let i = 1; i < corners.length; i++) {
+    const start = corners[i - 1],
+      end = corners[i];
+    const bar = new T.Mesh(
+      new T.CylinderGeometry(0.009, 0.009, start.distanceTo(end), 8),
+      new T.MeshBasicMaterial({ color: 0x9dffcf }),
+    );
+    bar.position.copy(start).lerp(end, 0.5);
+    bar.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      end.clone().sub(start).normalize(),
     );
     outline.add(bar);
-  });
-  outline.visible = boundary;
-  scene.add(new T.HemisphereLight(0xfff7e6, 0xb3cfbf, 2.2));
-  const light = new T.DirectionalLight(0xffefd3, 2.3);
-  light.position.set(-3, 9, 5);
-  scene.add(light);
-  camera.position.set(
-    ...((plan ? [0, 14, 0.001] : [9, 8.1, 11]) as [number, number, number]),
-  );
+  }
+  const camera = new T.PerspectiveCamera(36, 1, 0.01, 100);
   const controls = new OrbitControls(camera, renderer.domElement);
+  const home = target
+    .clone()
+    .add(plan ? new T.Vector3(0, 5, 0.0001) : new T.Vector3(1.35, 3.6, 4.15));
+  camera.position.copy(home);
+  controls.target.copy(target);
   controls.enablePan = false;
   controls.enableRotate = !plan;
-  controls.enableZoom = false;
-  controls.maxPolarAngle = 1.38;
-  controls.target.set(0, 0, 0);
+  controls.minDistance = 1.4;
+  controls.maxDistance = 5.7;
+  controls.maxPolarAngle = Math.PI * 0.36;
   controls.update();
   function render() {
     renderer.render(scene, camera);
   }
   controls.addEventListener("change", render);
-  function resize() {
-    const w = host.clientWidth,
-      h = host.clientHeight;
-    if (!w || !h) return;
-    const size = Math.max(3.75, (5.35 * h) / w);
-    camera.top = size;
-    camera.bottom = -size;
-    camera.right = (size * w) / h;
-    camera.left = -camera.right;
+  const resize = () => {
+    if (!host.clientHeight) return;
+    camera.aspect = host.clientWidth / host.clientHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
+    renderer.setSize(host.clientWidth, host.clientHeight);
     render();
-  }
+  };
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   resize();
   return {
+    heights: [Math.round(base), Math.round(Math.max(...grid.heights))],
+    reset() {
+      camera.position.copy(home);
+      controls.update();
+      render();
+    },
+    setBoundary(visible: boolean) {
+      outline.visible = visible;
+      render();
+    },
     zoom(f: number) {
-      camera.zoom = T.MathUtils.clamp(camera.zoom * f, 0.65, 2.5);
-      camera.updateProjectionMatrix();
+      const v = camera.position.clone().sub(target);
+      v.setLength(
+        T.MathUtils.clamp(
+          v.length() / f,
+          controls.minDistance,
+          controls.maxDistance,
+        ),
+      );
+      camera.position.copy(target).add(v);
+      controls.update();
       render();
     },
     dispose() {
       observer.disconnect();
       controls.dispose();
-      model.traverse((o) => {
-        if (o instanceof T.Mesh) o.geometry.dispose();
+      texture.dispose();
+      scene.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          o.geometry.dispose();
+          o.material.dispose();
+        }
       });
-      materials.forEach((m) => m.dispose());
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();

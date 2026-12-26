@@ -5,6 +5,7 @@ import {
   ViewChild,
   Input,
   OnChanges,
+  SimpleChanges,
   AfterViewInit,
   OnDestroy,
   ChangeDetectorRef,
@@ -40,10 +41,16 @@ class Icon {
     @if (failed) {
       <p class="fallback">3D graphics unavailable on this device.</p>
     }
-    @if (controls) {
+    @if (controls && view) {
+      <span class="elevation"
+        >Terrain range · {{ view.heights[0] }}–{{ view.heights[1] }} m</span
+      >
       <div class="zoom">
         <button aria-label="Zoom in" (click)="view?.zoom(1.18)">+</button
-        ><button aria-label="Zoom out" (click)="view?.zoom(1 / 1.18)">−</button>
+        ><button aria-label="Zoom out" (click)="view?.zoom(1 / 1.18)">−</button
+        ><button aria-label="Reset camera" (click)="view?.reset()">
+          <ui-icon name="locate-fixed" />
+        </button>
       </div>
     }`,
 })
@@ -66,21 +73,36 @@ class Twin implements AfterViewInit, OnChanges, OnDestroy {
     this.view?.dispose();
     this.view = undefined;
     try {
-      const { mountTwin } = await import("./twin");
+      const { mountTwin, loadTerrain } = await import("./twin");
       if (revision !== this.revision) return;
-      this.view = mountTwin(
-        this.canvas.nativeElement,
-        this.index,
-        this.plan,
-        this.boundary,
-      );
+      const data = await loadTerrain(parcels[this.index]);
+      if (revision !== this.revision) {
+        data.texture.dispose();
+        return;
+      }
+      try {
+        this.view = mountTwin(
+          this.canvas.nativeElement,
+          parcels[this.index],
+          this.plan,
+          this.boundary,
+          data,
+        );
+      } catch (error) {
+        data.texture.dispose();
+        throw error;
+      }
       this.failed = false;
     } catch {
       this.failed = true;
     }
     this.cd.markForCheck();
   }
-  ngOnChanges() {
+  ngOnChanges(changes: SimpleChanges) {
+    if (this.view && Object.keys(changes).every((k) => k === "boundary")) {
+      this.view.setBoundary(this.boundary);
+      return;
+    }
     this.draw();
   }
   ngAfterViewInit() {
@@ -91,17 +113,43 @@ class Twin implements AfterViewInit, OnChanges, OnDestroy {
     this.view?.dispose();
   }
 }
+interface Session {
+  name: string;
+  subject: string;
+  officer: boolean;
+  csrf: string;
+}
+let session: Session;
+async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const res = await fetch("/api/" + path, {
+    headers: { Accept: "application/json" },
+    signal,
+    cache: "no-store",
+  });
+  if (res.status === 401) {
+    location.replace("http://127.0.0.1:4180/oauth2/authorization/keycloak");
+    throw Error("Sign-in required");
+  }
+  if (!res.ok) throw Error("Workspace service unavailable");
+  return res.json();
+}
 function read<T>(key: string, initial: T): T {
   try {
     return (
-      JSON.parse(localStorage.getItem("landiq.v1." + key) || "null") ?? initial
+      JSON.parse(
+        localStorage.getItem("landiq.v2." + session.subject + "." + key) ||
+          "null",
+      ) ?? initial
     );
   } catch {
     return initial;
   }
 }
 function save(key: string, value: unknown) {
-  localStorage.setItem("landiq.v1." + key, JSON.stringify(value));
+  localStorage.setItem(
+    "landiq.v2." + session.subject + "." + key,
+    JSON.stringify(value),
+  );
 }
 @Component({
   selector: "draft-editor",
@@ -168,7 +216,47 @@ class Draft implements AfterViewInit, OnDestroy {
   template,
 })
 class Workspace implements OnDestroy {
-  groups = groups;
+  session = session;
+  groups = groups.filter(([section]) => session.officer || section !== "Administration");
+  reviewRows: { survey: string; village: string; district: string }[] = [];
+  private controller?: AbortController;
+  rows = parcels;
+  searching = false;
+  async filter(query = this.query, district = this.district) {
+    this.query = query;
+    this.district = district;
+    this.controller?.abort();
+    const controller = (this.controller = new AbortController());
+    this.searching = true;
+    this.rows = [];
+    this.status = "";
+    try {
+      const params = new URLSearchParams({
+        q: query,
+        district: district === "All districts" ? "" : district,
+      });
+      this.rows = await api<typeof parcels>(
+        "parcels?" + params,
+        controller.signal,
+      );
+    } catch {
+      if (!controller.signal.aborted)
+        this.status = "Search unavailable. Please retry.";
+    } finally {
+      if (!controller.signal.aborted) {
+        this.searching = false;
+        this.cd.markForCheck();
+      }
+    }
+  }
+  async openReviews() {
+    try {
+      this.reviewRows = await api("reviews");
+    } catch {
+      this.status = "Review queue unavailable.";
+    }
+    this.cd.markForCheck();
+  }
   icons = icons;
   parcels = parcels;
   page = "Overview";
@@ -181,21 +269,14 @@ class Workspace implements OnDestroy {
   rate = 2;
   status = "";
   watched: string[] = read("watch", []);
+  recordIndex(survey: string) {
+    return parcels.findIndex((p) => p.survey === survey);
+  }
   get p() {
     return parcels[this.idx];
   }
   get active() {
     return live.has(this.page);
-  }
-  get rows() {
-    let q = this.query.trim().toLowerCase();
-    return parcels.filter(
-      (p) =>
-        (this.district === "All districts" || p.district === this.district) &&
-        [p.survey, p.district, p.village].some((s) =>
-          s.toLowerCase().includes(q),
-        ),
-    );
   }
   private cd = inject(ChangeDetectorRef);
   private route = () => {
@@ -203,7 +284,14 @@ class Workspace implements OnDestroy {
       "view",
     );
     const index = parcels.findIndex((p) => p.survey === survey);
-    this.page = icons[name] ? name : "Overview";
+    this.page =
+      name === "Review queue" && session.officer
+        ? name
+        : this.groups.some(g => g.slice(1).includes(name))
+          ? name
+          : "Overview";
+    if (this.page === "Land Search") void this.filter();
+    if (this.page === "Review queue") void this.openReviews();
     this.idx = index < 0 ? 0 : index;
     this.mobile = false;
     this.status = "";
@@ -231,6 +319,7 @@ class Workspace implements OnDestroy {
   search(q: string) {
     this.query = q;
     this.district = "All districts";
+    if (this.page === "Land Search") void this.filter();
     this.go("Land Search");
   }
   toggle() {
@@ -268,4 +357,25 @@ class Workspace implements OnDestroy {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }
-bootstrapApplication(Workspace).catch(console.error);
+async function start() {
+  if (location.origin !== "http://127.0.0.1:4180") {
+    location.replace("http://127.0.0.1:4180/" + location.hash);
+    return;
+  }
+  session = await api<Session>("session");
+  parcels.push(...(await api<typeof parcels>("parcels")));
+  if (!parcels.length) throw Error("No parcels available");
+  await bootstrapApplication(Workspace);
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
+  });
+  window.addEventListener("focus", () => {
+    void api("session").catch(() => {});
+  });
+}
+start().catch(() => {
+  const host = document.querySelector("land-workspace");
+  if (host)
+    host.textContent =
+      "Workspace unavailable. Open the local service at http://127.0.0.1:4180 and retry.";
+});

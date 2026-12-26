@@ -64,62 +64,18 @@ export const symbols = [
 export const icons = Object.fromEntries(
   groups.flatMap((g) => g.slice(1)).map((n, i) => [n, symbols[i]]),
 );
-export const parcels = [
-  {
-    survey: "125/2A",
-    village: "Omalur",
-    district: "Salem",
-    area: 2.48,
-    use: "Agricultural",
-    owner: "Sample owner A",
-    review: false,
-  },
-  {
-    survey: "84/1B",
-    village: "Thondamuthur",
-    district: "Coimbatore",
-    area: 1.32,
-    use: "Residential",
-    owner: "Sample owner B",
-    review: false,
-  },
-  {
-    survey: "216/3",
-    village: "Melur",
-    district: "Madurai",
-    area: 3.75,
-    use: "Agricultural",
-    owner: "Sample owner C",
-    review: true,
-  },
-  {
-    survey: "72/4C",
-    village: "Lalgudi",
-    district: "Tiruchirappalli",
-    area: 1.86,
-    use: "Agricultural",
-    owner: "Sample owner D",
-    review: false,
-  },
-  {
-    survey: "109/1",
-    village: "Perundurai",
-    district: "Erode",
-    area: 0.94,
-    use: "Residential",
-    owner: "Sample owner E",
-    review: true,
-  },
-  {
-    survey: "43/2B",
-    village: "Orathanadu",
-    district: "Thanjavur",
-    area: 4.16,
-    use: "Agricultural",
-    owner: "Sample owner F",
-    review: false,
-  },
-];
+export interface Parcel {
+  survey: string;
+  village: string;
+  district: string;
+  area: number;
+  use: string;
+  owner: string;
+  review: boolean;
+  terrain: string;
+  geometry: string;
+}
+export const parcels: Parcel[] = [];
 export const live = new Set([
   "Overview",
   "Land Search",

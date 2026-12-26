@@ -730,3 +730,71 @@ footer span {
 .overline {
   text-decoration: none;
 }
+.map-credit {
+  display: block;
+  font-size: 10px;
+  color: #476157;
+  margin: 5px 3px;
+}
+.map-credit a {
+  text-decoration: underline;
+}
+.hero-model {
+  overflow: hidden;
+}
+.hero-model:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #e5efdf, transparent 21%);
+}
+.hero .model-label {
+  z-index: 1;
+}
+.viewer {
+  background: #d7e3db;
+}
+.user form {
+  margin-left: auto;
+}
+.user button {
+  font-size: 12px;
+  text-decoration: underline;
+  color: #b7e2cb;
+}
+.review-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  color: #275a48;
+}
+@media (max-width: 580px) {
+  .hero-model {
+    margin-top: 12px;
+  }
+  .hero-model:after {
+    background: linear-gradient(180deg, #e5efdf, transparent 22%);
+  }
+}
+.elevation {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  background: #102a24df;
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.zoom button {
+  min-width: 38px;
+  min-height: 38px;
+  display: grid;
+  place-items: center;
+}
+.zoom button + button {
+  border-top: 1px solid #d6e0d9;
+}

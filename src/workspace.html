@@ -28,9 +28,11 @@
       >}
     </section>
     }
+    @if(session.officer){<section><h2>Officer workspace</h2><button (click)="go('Review queue')"><ui-icon name="list-checks"/>Review queue</button></section>}
   </nav>
   <div class="user">
-    <b>LW</b><span>Local workspace<small>Synthetic records</small></span>
+    <span>{{session.name}}<small>{{session.officer?'Review officer':'Citizen'}}</small></span>
+    <form action="http://127.0.0.1:4180/logout" method="post"><input type="hidden" name="_csrf" [value]="session.csrf"><button>Sign out</button></form>
   </div>
 </aside>
 <div class="shell">
@@ -76,7 +78,7 @@
         >
       </div>
     </section>
-    <div class="section-title"><h2>Quick services</h2></div>
+    <small class="map-credit"><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH · Contains modified Copernicus Sentinel data 2020 · <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> · Elevation 2×</small><div class="section-title"><h2>Quick services</h2></div>
     <div class="services">
       @for(s of [['Land Search','Find a survey record','search'],['Smart Deed Studio','Prepare a local draft','file-pen-line'],['Risk Assessment','Review parcel checks','shield-check']];track s[0]){<button
         (click)="go(s[0])"
@@ -95,11 +97,11 @@
         aria-label="Filter survey records"
         placeholder="Survey number, village or district"
         [value]="query"
-        (input)="query=$any($event.target).value"
+        (input)="filter($any($event.target).value)"
       /><select
         aria-label="District"
         [value]="district"
-        (change)="district=$any($event.target).value"
+        (change)="filter(query,$any($event.target).value)"
       >
         <option>All districts</option>
         @for(r of parcels;track r.survey){
@@ -135,7 +137,7 @@
               <td>
                 <button
                   class="parcel"
-                  (click)="go('Digital Land Identity',parcels.indexOf(r))"
+                  (click)="go('Digital Land Identity',recordIndex(r.survey))"
                 >
                   <ui-icon name="land-plot" />{{r.survey}}
                 </button>
@@ -151,7 +153,7 @@
                 <button
                   class="round"
                   [attr.aria-label]="'Open survey '+r.survey"
-                  (click)="go('Digital Land Identity',parcels.indexOf(r))"
+                  (click)="go('Digital Land Identity',recordIndex(r.survey))"
                 >
                   <ui-icon name="chevron-right" />
                 </button>
@@ -161,7 +163,7 @@
           </tbody>
         </table>
       </div>
-      @if(page==='Land Search'&&!rows.length){
+      @if(page==='Land Search'&&!rows.length&&!searching&&!status){
       <p class="empty">
         No matching parcels. Try another survey number or district.
       </p>
@@ -176,7 +178,7 @@
       <div class="eyebrow">LOCAL WORKSPACE</div>
       <h1>{{page}}</h1>
     </div>
-    @if(!active){
+    @if(page==='Review queue'){<section class="panel"><h2>Flagged parcels</h2>@for(r of reviewRows;track r.survey){<button class="review-item" (click)="go('Digital Land Identity',recordIndex(r.survey))">{{r.survey}} · {{r.village}} <ui-icon name="chevron-right"/></button>}</section>} @else if(!active){
     <section class="panel">
       <ui-icon [name]="icons[page]" />
       <h2>Planned service</h2>
@@ -203,8 +205,8 @@
         [plan]="page==='Boundary Mapping'"
         [boundary]="boundary"
         [controls]="true"
-      /><span class="model-label">Illustrative geometry · {{p.survey}}</span>
-    </section>
+      /><span class="model-label">Synthetic parcel · {{p.survey}}</span>
+    </section><small class="map-credit"><a href="https://cloudless.eox.at/">EOxCloudless</a> by EOX IT Services GmbH · Contains modified Copernicus Sentinel data 2020 · <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> · Elevation 2×</small>
     <div class="actions">
       <button
         (click)="go(page==='Boundary Mapping'?'3D Land Digital Twin':'Boundary Mapping')"
@@ -269,7 +271,7 @@
       </h2>
     </section>
     } }}
-    <p aria-live="polite">{{status}}</p>
+    <p aria-live="polite">{{searching?"Searching parcels…":status}}</p>
   </main>
   <footer>
     <ui-icon name="layers-3" /> LANDIQ GOV <span>Synthetic data workspace</span>

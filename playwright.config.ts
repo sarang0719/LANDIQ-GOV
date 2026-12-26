@@ -2,9 +2,9 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "tests",
   workers: 1,
-  timeout: 60000,
+  timeout: 120000,
   use: {
-    baseURL: "http://127.0.0.1:4187",
+    baseURL: "http://127.0.0.1:4180",
     channel: process.env.PW_CHANNEL || "chrome",
     launchOptions: {
       args: [
@@ -14,10 +14,14 @@ export default defineConfig({
       ],
     },
   },
-  webServer: {
-    command: "npm run build && npm run preview -- --port 4187 --strictPort",
-    url: "http://127.0.0.1:4187",
-    timeout: 120000,
-    reuseExistingServer: false,
-  },
+  projects: [
+    { name: "sign-in", testMatch: /session\.setup\.ts/ },
+    {
+      name: "workspace",
+      testMatch: /workspace\.spec\.ts/,
+      dependencies: ["sign-in"],
+      use: { storageState: ".local/citizen-session.json" },
+    },
+    { name: "access", testMatch: /access\.spec\.ts/ },
+  ],
 });
