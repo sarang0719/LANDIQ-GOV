@@ -115,3 +115,32 @@ test("workspace stays usable with WebGL unavailable", async ({ page }) => {
   await page.getByRole("button", { name: "View all records" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(6);
 });
+test("land identity profile opens the selected survey record", async ({
+  page,
+}) => {
+  await page.getByLabel("Search all parcels").fill("Thondamuthur");
+  await page.getByLabel("Search all parcels").press("Enter");
+  await page.getByRole("button", { name: "84/1B", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Survey 84/1B" }),
+  ).toBeVisible();
+  await expect(page.getByText("Sample boundaries agree")).toBeVisible();
+  await expect(page.getByText("Sample owner B")).toBeVisible();
+});
+test("calculator rejects an out-of-range sample rate", async ({ page }) => {
+  await page.locator("nav").getByText("Registration Calculator").click();
+  await page.getByLabel("Sample rate").fill("150");
+  await expect(
+    page.getByRole("heading", { name: "Enter a valid value and rate" }),
+  ).toBeVisible();
+});
+test("planned services show a status page and return to overview", async ({
+  page,
+}) => {
+  await page.locator("nav").getByText("AI Document Reader").click();
+  await expect(page.getByText("Planned service")).toBeVisible();
+  await page.getByRole("button", { name: "Return to overview" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Workspace overview" }),
+  ).toBeVisible();
+});
