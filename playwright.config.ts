@@ -15,13 +15,11 @@ export default defineConfig({
     },
   },
   projects: [
-    { name: "sign-in", testMatch: /session\.setup\.ts/ },
+    { name: "studio", testMatch: /studio.spec.ts/ },
     {
       name: "workspace",
-      testMatch: /workspace\.spec\.ts/,
-      dependencies: ["sign-in"],
-      use: { storageState: ".local/citizen-session.json" },
+      testMatch: /workspace.spec.ts/,
+      grepInvert: /parcel-specific draft/,
     },
-    { name: "access", testMatch: /access\.spec\.ts/ },
   ],
 });

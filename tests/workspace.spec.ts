@@ -116,10 +116,10 @@ test("workspace stays usable with WebGL unavailable", async ({ page }) => {
   await page.getByRole("button", { name: "View all records" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(6);
 });
-test("citizen can search PostGIS and cannot access officer reviews", async ({
+test("local demo can search PostGIS and requires officer sign-in for reviews", async ({
   page,
 }) => {
-  expect((await page.request.get("/api/reviews")).status()).toBe(403);
+  expect((await page.request.get("/api/reviews")).status()).toBe(401);
   await expect(page.getByRole("button", { name: "Review queue" })).toHaveCount(
     0,
   );

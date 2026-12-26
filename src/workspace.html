@@ -32,7 +32,7 @@
   </nav>
   <div class="user">
     <span>{{session.name}}<small>{{session.officer?'Review officer':'Citizen'}}</small></span>
-    <form action="http://127.0.0.1:4180/logout" method="post"><input type="hidden" name="_csrf" [value]="session.csrf"><button>Sign out</button></form>
+
   </div>
 </aside>
 <div class="shell">

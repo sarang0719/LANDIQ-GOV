@@ -25,7 +25,7 @@ public class WorkspaceServer {
         return http.authorizeHttpRequests(a -> a
                 .requestMatchers("/signed-out.html", "/error").permitAll()
                 .requestMatchers("/api/reviews").hasRole("officer")
-                .anyRequest().hasAnyRole("citizen", "officer"))
+                .anyRequest().permitAll())
             .exceptionHandling(e -> e.defaultAuthenticationEntryPointFor(
                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED), new AntPathRequestMatcher("/api/**"))
                 .defaultAuthenticationEntryPointFor(new org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint("/oauth2/authorization/keycloak"),new AntPathRequestMatcher("/**")))

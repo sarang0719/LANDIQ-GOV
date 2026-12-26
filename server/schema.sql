@@ -20,3 +20,10 @@ INSERT INTO parcel SELECT id,survey,village,district,area,land_use,owner,review,
  FROM metres ON CONFLICT(id) DO NOTHING;
 GRANT SELECT ON parcel TO landiq_app;
 COMMIT;
+CREATE TABLE IF NOT EXISTS deed_version (
+ survey text REFERENCES parcel(survey), version integer NOT NULL,
+ content text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(survey,version)
+);
+GRANT SELECT,INSERT ON deed_version TO landiq_app;
+GRANT UPDATE ON parcel TO landiq_app;

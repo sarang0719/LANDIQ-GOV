@@ -798,3 +798,9 @@ footer span {
 .zoom button + button {
   border-top: 1px solid #d6e0d9;
 }
+.editor-tools{flex-wrap:wrap}.deed-page{max-width:210mm;margin:24px auto;padding:24px;border:1px solid #dce5df;min-height:420px}.deed-page p{max-width:none}
+@media print{
+@page{size:A4;margin:18mm}
+body{background:white}aside,header,footer,.heading,.picker,.editor-tools,draft-editor>h2,draft-editor>button,draft-editor>p,.skip{display:none!important}
+.shell{margin:0}main,.panel,.deed-page{padding:0;margin:0;border:0;max-width:none}.tiptap{font:12pt/1.7 serif}.actions{display:none}
+}

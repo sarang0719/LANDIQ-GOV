@@ -16,6 +16,7 @@ class Registry {
 
     @GetMapping("/session")
     Map<String,Object> session(@AuthenticationPrincipal OidcUser user, Authentication auth, CsrfToken csrf) {
+        if(user==null)return Map.of("subject","local-demo","name","Local demo","officer",false,"csrf",csrf.getToken());
         return Map.of("subject",user.getSubject(),"name",user.getPreferredUsername(),
             "officer",auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_officer")),
             "csrf",csrf.getToken());

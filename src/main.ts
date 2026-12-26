@@ -154,56 +154,149 @@ function save(key: string, value: unknown) {
 @Component({
   selector: "draft-editor",
   template: `<div class="editor-tools">
-      <button (click)="editor?.chain().focus().toggleBold().run()">
-        <b>Bold</b></button
-      ><button (click)="editor?.chain().focus().toggleItalic().run()">
-        <i>Italic</i></button
-      ><span>{{ status }}</span>
+      <button (click)="editor?.chain().focus().toggleBold().run()">Bold</button>
+      <button (click)="editor?.chain().focus().toggleItalic().run()">
+        Italic
+      </button>
+      <button (click)="insertTemplate(false)">English template</button>
+      <button (click)="insertTemplate(true)">Tamil template</button>
+      <button (click)="persist()" [disabled]="busy">Save version</button>
+      <button (click)="print()">Export PDF</button>
     </div>
-    <div #body></div>`,
+    <p role="status">{{ status }}</p>
+    <div #body class="deed-page"></div>
+    <h2>Version history</h2>
+    <button (click)="load()">Refresh versions</button>
+    @for (v of versions; track v.version) {
+      <button class="review-item" (click)="restore(v)">
+        Version {{ v.version }} · {{ v.created_at }}
+      </button>
+    }`,
 })
 class Draft implements AfterViewInit, OnDestroy {
   @Input() index = 0;
   @ViewChild("body") body!: ElementRef;
   editor?: Editor;
-  status = "Local draft";
+  versions: any[] = [];
+  version = 0;
+  status = "Loading draft…";
+  busy = false;
+  closed = false;
   private cd = inject(ChangeDetectorRef);
-  private closed = false;
   async ngAfterViewInit() {
     const [{ Editor }, { default: StarterKit }] = await Promise.all([
       import("@tiptap/core"),
       import("@tiptap/starter-kit"),
     ]);
     if (this.closed) return;
-    const p = parcels[this.index],
-      key = "draft." + p.survey;
     this.editor = new Editor({
       element: this.body.nativeElement,
       extensions: [StarterKit],
-      content: read(
-        key,
-        "<h2>Preliminary sale deed</h2><p>Synthetic parcel " +
-          p.survey +
-          " · " +
-          p.village +
-          ", " +
-          p.district +
-          "</p><p>Recorded owner: " +
-          p.owner +
-          "</p><p>Extent: " +
-          p.area +
-          " acres</p><p>Receiving party: [enter name]</p>",
-      ),
-      onUpdate: ({ editor }) => {
-        try {
-          save(key, editor.getJSON());
-          this.status = "Saved on this device";
-        } catch {
-          this.status = "Save failed";
-        }
+      content: "",
+      onUpdate: () => {
+        this.status = "Unsaved changes";
         this.cd.markForCheck();
       },
     });
+    await this.load();
+    if (!this.versions.length) this.insertTemplate(false);
+  }
+  async load() {
+    try {
+      this.versions = await api<any[]>(
+        "drafts?survey=" + encodeURIComponent(parcels[this.index].survey),
+      );
+      this.version = this.versions[0]?.version || 0;
+      if (this.versions.length)
+        this.editor?.commands.setContent(JSON.parse(this.versions[0].content));
+      this.status = "Latest saved version " + this.version;
+    } catch {
+      this.status = "Unable to load draft. Retry.";
+    }
+    this.cd.markForCheck();
+  }
+  insertTemplate(tamil: boolean) {
+    const p = parcels[this.index];
+    this.editor?.commands.insertContent({
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [
+            {
+              type: "text",
+              text: tamil
+                ? "விற்பனை ஆவணம் — வரைவு"
+                : "Sale deed — preliminary draft",
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: tamil
+                ? "மாதிரி நிலப் பதிவு. சட்ட பரிசீலனை தேவை."
+                : "Synthetic parcel draft. Legal review required.",
+            },
+          ],
+        },
+        ...[
+          p.survey + " · " + p.village + ", " + p.district,
+          p.owner + " · " + p.area + " acres",
+          tamil ? "வாங்குபவர்: [பெயர்]" : "Buyer: [name]",
+          tamil ? "தொகை: [ரூபாய்]" : "Consideration: [amount]",
+          tamil ? "நிபந்தனைகள் மற்றும் சாட்சிகள்:" : "Terms and witnesses:",
+        ].map((text) => ({
+          type: "paragraph",
+          content: [{ type: "text", text }],
+        })),
+      ],
+    });
+  }
+  async persist() {
+    if (this.busy || !this.editor) return;
+    this.busy = true;
+    try {
+      const response = await fetch("/api/drafts", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-TOKEN": session.csrf,
+        },
+        body: JSON.stringify({
+          survey: parcels[this.index].survey,
+          version: this.version,
+          content: JSON.stringify(this.editor.getJSON()),
+        }),
+      });
+      if (!response.ok)
+        throw Error(
+          response.status === 409
+            ? "Another version was saved. Refresh versions before retrying."
+            : "Save failed. Your edits remain here.",
+        );
+      this.version = (await response.json()).version;
+      this.versions = await api<any[]>(
+        "drafts?survey=" + encodeURIComponent(parcels[this.index].survey),
+      );
+      this.status = "Saved version " + this.version;
+    } catch (e) {
+      this.status = (e as Error).message;
+    } finally {
+      this.busy = false;
+      this.cd.markForCheck();
+    }
+  }
+  restore(v: any) {
+    this.editor?.commands.setContent(JSON.parse(v.content));
+    this.status =
+      "Version " + v.version + " loaded. Save to create a new version.";
+  }
+  print() {
+    window.print();
   }
   ngOnDestroy() {
     this.closed = true;
@@ -217,7 +310,9 @@ class Draft implements AfterViewInit, OnDestroy {
 })
 class Workspace implements OnDestroy {
   session = session;
-  groups = groups.filter(([section]) => session.officer || section !== "Administration");
+  groups = groups.filter(
+    ([section]) => session.officer || section !== "Administration",
+  );
   reviewRows: { survey: string; village: string; district: string }[] = [];
   private controller?: AbortController;
   rows = parcels;
@@ -287,7 +382,7 @@ class Workspace implements OnDestroy {
     this.page =
       name === "Review queue" && session.officer
         ? name
-        : this.groups.some(g => g.slice(1).includes(name))
+        : this.groups.some((g) => g.slice(1).includes(name))
           ? name
           : "Overview";
     if (this.page === "Land Search") void this.filter();
