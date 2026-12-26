@@ -1,0 +1,286 @@
+<a
+  href="#content"
+  class="skip"
+  (click)="$event.preventDefault(); content.focus()"
+  >Skip to workspace</a
+>
+@if(mobile){<button
+  class="shade"
+  aria-label="Close navigation"
+  (click)="mobile=false"
+></button
+>}
+<aside [class.open]="mobile">
+  <div class="brand">
+    <div class="mark"><ui-icon name="layers-3" /></div>
+    <strong>LANDIQ <em>GOV</em></strong>
+  </div>
+  <nav aria-label="Main navigation">
+    @for(g of groups;track g[0]){
+    <section>
+      <h2>{{g[0]}}</h2>
+      @for(item of g.slice(1);track item){<button
+        [class.current]="page===item"
+        [attr.aria-current]="page===item?'page':null"
+        (click)="go(item)"
+      >
+        <ui-icon [name]="icons[item]" />{{item}}</button
+      >}
+    </section>
+    }
+  </nav>
+  <div class="user">
+    <b>LW</b><span>Local workspace<small>Synthetic records</small></span>
+  </div>
+</aside>
+<div class="shell">
+  <header>
+    <button class="hamb" aria-label="Open navigation" (click)="mobile=true">
+      <ui-icon name="menu" /></button
+    ><span class="crumb">Workspace <i>/</i> <strong>{{page}}</strong></span>
+    <form (submit)="$event.preventDefault(); search(global.value)">
+      <ui-icon name="search" /><input
+        #global
+        aria-label="Search all parcels"
+        placeholder="Search survey or village…"
+      />
+    </form>
+    <span class="location"><ui-icon name="map-pin" /> Tamil Nadu</span>
+  </header>
+  <main #content tabindex="-1">
+    @if(page==='Overview'){
+    <div class="heading">
+      <div>
+        <div class="eyebrow"><span class="dot"></span> CITIZEN WORKSPACE</div>
+        <h1>Workspace overview</h1>
+      </div>
+      <span class="pill">Local prototype</span>
+    </div>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="overline"
+          ><ui-icon name="layers-3" /> PARCEL EXPLORER</span
+        >
+        <h2>Your land,<br /><em>in perspective.</em></h2>
+        <p>
+          Explore survey boundaries and land records in one interactive
+          workspace.
+        </p>
+        <button matButton class="primary" (click)="go('3D Land Digital Twin')">
+          Explore digital twin <ui-icon name="arrow-right" />
+        </button>
+      </div>
+      <div class="hero-model">
+        <land-twin [index]="idx" /><span class="model-label"
+          ><i></i> {{p.survey}} · {{p.village}}</span
+        >
+      </div>
+    </section>
+    <div class="section-title"><h2>Quick services</h2></div>
+    <div class="services">
+      @for(s of [['Land Search','Find a survey record','search'],['Smart Deed
+      Studio','Prepare a local draft','file-pen-line'],['Risk
+      Assessment','Review parcel checks','shield-check']];track s[0]){<button
+        (click)="go(s[0])"
+      >
+        <span class="tile-icon"><ui-icon [name]="s[2]" /></span
+        ><span><strong>{{s[0]}}</strong><small>{{s[1]}}</small></span
+        ><ui-icon class="out" name="arrow-up-right" /></button
+      >}
+    </div>
+    } @if(page==='Overview'||page==='Land Search'||page==='Property Watch'){
+    @if(page!=='Overview'){
+    <div class="heading"><h1>{{page}}</h1></div>
+    } @if(page==='Land Search'){
+    <div class="filters">
+      <input
+        aria-label="Filter survey records"
+        placeholder="Survey number, village or district"
+        [value]="query"
+        (input)="query=$any($event.target).value"
+      /><select
+        aria-label="District"
+        [value]="district"
+        (change)="district=$any($event.target).value"
+      >
+        <option>All districts</option>
+        @for(r of parcels;track r.survey){
+        <option>{{r.district}}</option>
+        }
+      </select>
+    </div>
+    }
+    <section class="records">
+      <div class="section-title">
+        <h2>{{page==='Property Watch'?'Watched parcels':'Parcel registry'}}</h2>
+        @if(page==='Overview'){<button
+          class="link"
+          (click)="query='';district='All districts';go('Land Search')"
+        >
+          View all records <ui-icon name="arrow-right" /></button
+        >}
+      </div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Survey number</th>
+              <th>Location</th>
+              <th>Extent</th>
+              <th>Review status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(r of (page==='Overview'?parcels.slice(0,3):page==='Land
+            Search'?rows:parcels);track r.survey){@if(page!=='Property
+            Watch'||watched.includes(r.survey)){
+            <tr>
+              <td>
+                <button
+                  class="parcel"
+                  (click)="go('Digital Land Identity',parcels.indexOf(r))"
+                >
+                  <ui-icon name="land-plot" />{{r.survey}}
+                </button>
+              </td>
+              <td>{{r.village}}<small>{{r.district}}</small></td>
+              <td>{{r.area}} ac</td>
+              <td>
+                <span class="tag" [class.pending]="r.review"
+                  >{{r.review?'Needs review':'Checked'}}</span
+                >
+              </td>
+              <td>
+                <button
+                  class="round"
+                  [attr.aria-label]="'Open survey '+r.survey"
+                  (click)="go('Digital Land Identity',parcels.indexOf(r))"
+                >
+                  <ui-icon name="chevron-right" />
+                </button>
+              </td>
+            </tr>
+            }}
+          </tbody>
+        </table>
+      </div>
+      @if(page==='Land Search'&&!rows.length){
+      <p class="empty">
+        No matching parcels. Try another survey number or district.
+      </p>
+      }@if(page==='Property Watch'&&!watched.length){
+      <p class="empty">
+        Open a parcel and select “Watch parcel” to follow it here.
+      </p>
+      }
+    </section>
+    } @else if(page!=='Overview'){
+    <div class="heading">
+      <div class="eyebrow">LOCAL WORKSPACE</div>
+      <h1>{{page}}</h1>
+    </div>
+    @if(!active){
+    <section class="panel">
+      <ui-icon [name]="icons[page]" />
+      <h2>Planned service</h2>
+      <p>This module is scheduled for a later development phase.</p>
+      <button class="primary" (click)="go('Overview')">
+        Return to overview
+      </button>
+    </section>
+    } @else{
+    <label class="picker"
+      >Selected parcel
+      <select [value]="idx" (change)="go(page,+$any($event.target).value)">
+        @for(r of parcels;track r.survey){
+        <option [value]="$index">
+          {{r.survey}} · {{r.village}}, {{r.district}}
+        </option>
+        }
+      </select></label
+    >
+    @if(page==='3D Land Digital Twin'||page==='Boundary Mapping'){
+    <section class="viewer">
+      <land-twin
+        [index]="idx"
+        [plan]="page==='Boundary Mapping'"
+        [boundary]="boundary"
+        [controls]="true"
+      /><span class="model-label">Illustrative geometry · {{p.survey}}</span>
+    </section>
+    <div class="actions">
+      <button
+        (click)="go(page==='Boundary Mapping'?'3D Land Digital Twin':'Boundary Mapping')"
+      >
+        {{page==='Boundary Mapping'?'Open 3D view':'Open plan view'}}</button
+      ><label
+        ><input
+          type="checkbox"
+          [checked]="boundary"
+          (change)="boundary=!boundary"
+        />
+        Parcel boundary</label
+      >
+    </div>
+    } @if(page==='Smart Deed Studio'){@for(key of [idx];track key){
+    <section class="panel"><draft-editor [index]="key" /></section>
+    }} @if(page==='Digital Land Identity'||page==='Final Reports'||page==='Risk
+    Assessment'){
+    <section class="panel">
+      <span class="overline">SYNTHETIC LAND RECORD</span>
+      <h2>Survey {{p.survey}}</h2>
+      <dl>
+        @for(f of
+        [['Village',p.village],['District',p.district],['Extent',p.area+'
+        acres'],['Classification',p.use],['Recorded owner',p.owner],['Boundary
+        check',p.review?'Sample boundary discrepancy flagged':'Sample boundaries
+        agree']];track f[0]){
+        <div>
+          <dt>{{f[0]}}</dt>
+          <dd>{{f[1]}}</dd>
+        </div>
+        }
+      </dl>
+      <div class="actions">
+        <button class="primary" (click)="go('3D Land Digital Twin')">
+          Open digital twin</button
+        ><button (click)="toggle()">
+          {{watched.includes(p.survey)?'Unwatch parcel':'Watch parcel'}}</button
+        ><button (click)="report()">Download report</button>
+      </div>
+    </section>
+    } @if(page==='Registration Calculator'){
+    <section class="panel">
+      <h2>Illustrative fee estimate</h2>
+      <p>Enter a value and a sample rate for this calculation.</p>
+      <div class="filters">
+        <label
+          >Property value (₹)<input
+            type="number"
+            min="0"
+            [value]="value"
+            (input)="value=$any($event.target).valueAsNumber" /></label
+        ><label
+          >Sample rate (%)<input
+            type="number"
+            min="0"
+            max="100"
+            step="0.1"
+            [value]="rate"
+            (input)="rate=$any($event.target).valueAsNumber"
+        /></label>
+      </div>
+      <h2>
+        {{value>=0 && rate>=0 &&
+        rate<=100?'₹'+(value*rate/100).toLocaleString('en-IN'):'Enter a valid
+        value and rate'}}
+      </h2>
+    </section>
+    } }}
+    <p aria-live="polite">{{status}}</p>
+  </main>
+  <footer>
+    <ui-icon name="layers-3" /> LANDIQ GOV <span>Synthetic data workspace</span>
+  </footer>
+</div>
