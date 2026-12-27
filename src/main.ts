@@ -28,6 +28,7 @@ import {
 } from "./data";
 import type { mountTwin } from "./twin";
 import template from "./workspace.html?raw";
+const TN_STATE_LGD = "33";
 import "./style.css";
 
 @Component({
@@ -238,9 +239,27 @@ class Workspace implements OnDestroy {
     this.cd.markForCheck();
     window.scrollTo(0, 0);
   };
+  districtOptions: string[] = [...new Set(parcels.map((p) => p.district))];
+  districtSource = "Sample records (official list unavailable)";
   constructor() {
     this.route();
     window.addEventListener("hashchange", this.route);
+    this.loadDistricts();
+  }
+  // Tamil Nadu state code used as the filter_code for the TNGIS district list.
+  private loadDistricts() {
+    fetch("/api/districts?lgd_code=" + TN_STATE_LGD)
+      .then((r) => r.json())
+      .then((body: { ok?: boolean; districts?: { district_name: string }[] }) => {
+        if (body.ok && body.districts?.length) {
+          this.districtOptions = body.districts
+            .map((d) => d.district_name)
+            .sort((a, b) => a.localeCompare(b));
+          this.districtSource = "Official district list";
+        }
+      })
+      .catch(() => {})
+      .finally(() => this.cd.markForCheck());
   }
   ngOnDestroy() {
     window.removeEventListener("hashchange", this.route);

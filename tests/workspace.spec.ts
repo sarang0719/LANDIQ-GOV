@@ -178,3 +178,40 @@ test("registration tracker and audit log list sample records", async ({
   await expect(page.locator("tbody tr")).toHaveCount(4);
   await expect(page.getByText("Exported report")).toBeVisible();
 });
+test("district filter uses the official list when the proxy returns it", async ({
+  page,
+}) => {
+  await page.route("**/api/districts*", (route) =>
+    route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        districts: [
+          { district_code: "610", district_name: "Ariyalur" },
+          { district_code: "999", district_name: "Test District" },
+        ],
+      }),
+    }),
+  );
+  await page.reload();
+  await page.locator("nav").getByText("Land Search").click();
+  await expect(page.getByText("District list: Official district list")).toBeVisible();
+  const select = page.getByLabel("District", { exact: true });
+  await expect(select.locator("option", { hasText: "Ariyalur" })).toHaveCount(1);
+  await expect(select.locator("option", { hasText: "Salem" })).toHaveCount(0);
+});
+test("district filter keeps sample districts when the proxy is unavailable", async ({
+  page,
+}) => {
+  await page.route("**/api/districts*", (route) =>
+    route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"not-configured"}' }),
+  );
+  await page.reload();
+  await page.locator("nav").getByText("Land Search").click();
+  await expect(
+    page.getByText("Sample records (official list unavailable)"),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("District", { exact: true }).locator("option", { hasText: "Salem" }),
+  ).toHaveCount(1);
+});

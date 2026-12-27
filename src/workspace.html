@@ -102,11 +102,12 @@
         (change)="district=$any($event.target).value"
       >
         <option>All districts</option>
-        @for(r of parcels;track r.survey){
-        <option>{{r.district}}</option>
+        @for(d of districtOptions;track d){
+        <option>{{d}}</option>
         }
       </select>
     </div>
+    <p class="note">District list: {{districtSource}}</p>
     }
     <section class="records">
       <div class="section-title">
