@@ -23,6 +23,10 @@ Open the loopback address printed by Vite. The workspace loads its icons, fonts 
 
 Angular and TypeScript power the UI, with Tailwind CSS, Angular Material and GSAP. The full service menu follows the intended platform structure. The remaining services open a status page until their backend milestones are built.
 
+## District lookup proxy
+
+`GET /api/districts?lgd_code=<code>` calls the TNGIS district list through a server-side proxy in `vite.config.ts`. It runs under `npm run dev` and `npm run preview`. Set `TNGIS_APP_NAME` in the server environment to the app name issued through the authorized integration process. Without it the endpoint returns `503 not-configured`. The variable must not use the `VITE_` prefix, so it stays out of the browser bundle.
+
 ## Verification
 
 ```sh
