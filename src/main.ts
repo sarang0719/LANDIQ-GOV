@@ -25,6 +25,8 @@ import {
   approvals,
   auditLog,
   historyFor,
+  users,
+  securityEvents,
 } from "./data";
 import type { mountTwin } from "./twin";
 import template from "./workspace.html?raw";
@@ -187,7 +189,17 @@ class Workspace implements OnDestroy {
   query = "";
   district = "All districts";
   mobile = false;
-  boundary = true;
+  prefs = read<{ boundary: boolean }>("settings", { boundary: true });
+  boundary = this.prefs.boundary;
+  setDefaultBoundary(on: boolean) {
+    try {
+      this.prefs = { ...this.prefs, boundary: on };
+      save("settings", this.prefs);
+      this.status = "Preference saved on this device";
+    } catch {
+      this.status = "Unable to save on this device";
+    }
+  }
   value = 100000;
   rate = 2;
   status = "";
@@ -196,14 +208,21 @@ class Workspace implements OnDestroy {
   applications = applications;
   approvals = approvals;
   auditLog = auditLog;
+  users = users;
+  securityEvents = securityEvents;
   historyOf = historyFor;
   approvalRef = "";
   approvalChecked = false;
   verified: (typeof approvals)[number] | null = null;
   get noPicker() {
-    return ["Approval Verification", "Registration Tracker", "Audit Logs"].includes(
-      this.page,
-    );
+    return [
+      "Approval Verification",
+      "Registration Tracker",
+      "Audit Logs",
+      "User Management",
+      "Security Operations",
+      "Settings",
+    ].includes(this.page);
   }
   verifyApproval() {
     const ref = this.approvalRef.trim().toUpperCase();

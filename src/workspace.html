@@ -362,6 +362,77 @@
         </table>
       </div>
     </section>
+    } @if(page==='User Management'){
+    <section class="records">
+      <div class="section-title"><h2>Sample accounts</h2></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Last sign-in</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(u of users;track u.name){
+            <tr>
+              <td>{{u.name}}</td>
+              <td>{{u.role}}</td>
+              <td><span class="tag">{{u.status}}</span></td>
+              <td>{{u.last}}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        Read-only sample accounts. Server-enforced roles arrive with the Keycloak milestone.
+      </p>
+    </section>
+    } @if(page==='Security Operations'){
+    <section class="records">
+      <div class="section-title"><h2>Sample security events</h2></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Type</th>
+              <th>Detail</th>
+              <th>Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(e of securityEvents;track e.time){
+            <tr>
+              <td>{{e.time}}</td>
+              <td>{{e.type}}</td>
+              <td>{{e.detail}}</td>
+              <td><span class="tag" [class.pending]="e.level==='Warning'">{{e.level}}</span></td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        Illustrative events for demonstration. Nothing here is monitored; Wazuh integration is a later milestone.
+      </p>
+    </section>
+    } @if(page==='Settings'){
+    <section class="panel">
+      <h2>Preferences</h2>
+      <p>Saved in this browser only.</p>
+      <label class="check">
+        <input
+          type="checkbox"
+          [checked]="prefs.boundary"
+          (change)="setDefaultBoundary($any($event.target).checked)"
+        />
+        Show parcel boundary by default
+      </label>
+    </section>
     } }}
     <p aria-live="polite">{{status}}</p>
   </main>

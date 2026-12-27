@@ -135,6 +135,9 @@ export const live = new Set([
   "Approval Verification",
   "Registration Tracker",
   "Audit Logs",
+  "User Management",
+  "Security Operations",
+  "Settings",
 ]);
 export const stages = ["Submitted", "Verified", "Fee paid", "Registered"];
 export const applications = [
@@ -163,3 +166,13 @@ export function historyFor(survey: string) {
     { date: "2019-01-15", event: "Survey record updated", party: "Sample surveyor" },
   ];
 }
+export const users = [
+  { name: "Sample user LW", role: "Citizen (local)", status: "Active", last: "2026-12-24" },
+  { name: "Sample reviewer A", role: "Reviewer", status: "Invited", last: "Never" },
+  { name: "Sample registrar B", role: "Registrar", status: "Suspended", last: "2026-11-02" },
+];
+export const securityEvents = [
+  { time: "2026-12-24 09:40", type: "Session", detail: "Local workspace opened", level: "Info" },
+  { time: "2026-12-23 16:02", type: "Data check", detail: "Boundary review flagged for 109/1", level: "Warning" },
+  { time: "2026-12-22 11:15", type: "Configuration", detail: "Official district lookup not configured", level: "Notice" },
+];

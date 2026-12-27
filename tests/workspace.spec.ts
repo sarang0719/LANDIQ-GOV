@@ -215,3 +215,25 @@ test("district filter keeps sample districts when the proxy is unavailable", asy
     page.getByLabel("District", { exact: true }).locator("option", { hasText: "Salem" }),
   ).toHaveCount(1);
 });
+test("user management and security operations show labelled sample data", async ({
+  page,
+}) => {
+  await page.locator("nav").getByText("User Management").click();
+  await expect(page.locator("tbody tr")).toHaveCount(3);
+  await expect(page.getByText("Sample registrar B")).toBeVisible();
+  await expect(page.getByLabel("Selected parcel")).toHaveCount(0);
+  await page.locator("nav").getByText("Security Operations").click();
+  await expect(page.locator("tbody tr")).toHaveCount(3);
+  await expect(page.getByText("Boundary review flagged for 109/1")).toBeVisible();
+});
+test("settings preference persists across reloads", async ({ page }) => {
+  await page.locator("nav").getByText("Settings").click();
+  const box = page.getByLabel("Show parcel boundary by default");
+  await expect(box).toBeChecked();
+  await box.uncheck();
+  await expect(page.getByText("Preference saved on this device")).toBeVisible();
+  await page.reload();
+  await page.locator("nav").getByText("Settings").click();
+  await expect(page.getByLabel("Show parcel boundary by default")).not.toBeChecked();
+  await page.getByLabel("Show parcel boundary by default").check();
+});
