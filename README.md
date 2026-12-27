@@ -21,3 +21,9 @@ Imagery is Sentinel-2 cloudless by EOX IT Services GmbH, containing modified Cop
 The sampled elevation grid comes from Mapzen Terrain Tiles on AWS. The renderer applies 2× vertical exaggeration for readability. Buildings and title boundaries require separate authorized sources. [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) · [Elevation credits and source licenses](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
 
 The image patches and grids are bundled for offline rendering. To regenerate them, run `python3 scripts/collect-terrain.py` with Pillow, curl and internet access.
+
+## Document reader and map
+
+AI Document Reader accepts PDF, PNG and JPEG up to 10 MB. PDF.js reads embedded text, with Tesseract English and Tamil OCR for scanned pages. Maximum 10 pages and 20 megapixels per rendered image. OCR language models load over the internet on first use. Document content stays in the browser. Review extracted text before comparing labelled survey and owner fields with the synthetic registry. This comparison does not establish authenticity.
+
+Land Search includes a Leaflet map with street/satellite controls and synthetic survey outlines. Licensed real survey layers require provider onboarding and credentials. 1acre's data licensing request is at https://1acre.in/buy-land/api-data. No 1acre credentials have been issued or connected.

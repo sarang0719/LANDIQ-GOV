@@ -77,6 +77,7 @@ export interface Parcel {
 }
 export const parcels: Parcel[] = [];
 export const live = new Set([
+ "AI Document Reader","Document Verification",
   "Overview",
   "Land Search",
   "Digital Land Identity",

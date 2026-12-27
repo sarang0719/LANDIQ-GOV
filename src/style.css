@@ -804,3 +804,4 @@ footer span {
 body{background:white}aside,header,footer,.heading,.picker,.editor-tools,draft-editor>h2,draft-editor>button,draft-editor>p,.skip{display:none!important}
 .shell{margin:0}main,.panel,.deed-page{padding:0;margin:0;border:0;max-width:none}.tiptap{font:12pt/1.7 serif}.actions{display:none}
 }
+document-reader textarea{display:block;width:100%;border:1px solid #b9ccc0;border-radius:8px;padding:14px;margin:12px 0;white-space:pre-wrap}document-reader input{margin:20px 0}document-reader p{max-width:none;white-space:pre-line;margin:12px 0}

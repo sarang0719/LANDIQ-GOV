@@ -110,7 +110,7 @@
       </select>
     </div>
     }
-    <section class="records">
+    @if(page==='Land Search'){<parcel-map/>}<section class="records">
       <div class="section-title">
         <h2>{{page==='Property Watch'?'Watched parcels':'Parcel registry'}}</h2>
         @if(page==='Overview'){<button
@@ -221,7 +221,7 @@
         Parcel boundary</label
       >
     </div>
-    } @if(page==='Smart Deed Studio'){@for(key of [idx];track key){
+    } @if(page==='AI Document Reader'||page==='Document Verification'){<document-reader/>} @if(page==='Smart Deed Studio'){@for(key of [idx];track key){
     <section class="panel"><draft-editor [index]="key" /></section>
     }} @if(page==='Digital Land Identity'||page==='Final Reports'||page==='Risk Assessment'){
     <section class="panel">

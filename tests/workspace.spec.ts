@@ -165,7 +165,7 @@ test("calculator rejects an out-of-range sample rate", async ({ page }) => {
 test("planned services show a status page and return to overview", async ({
   page,
 }) => {
-  await page.locator("nav").getByText("AI Document Reader").click();
+  await page.locator("nav").getByText("Secure Document Vault").click();
   await expect(page.getByText("Planned service")).toBeVisible();
   await page.getByRole("button", { name: "Return to overview" }).click();
   await expect(

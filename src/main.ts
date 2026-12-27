@@ -20,6 +20,8 @@ import { groups, icons, parcels, live } from "./data";
 import type { mountTwin } from "./twin";
 import template from "./workspace.html?raw";
 import "./style.css";
+import {ParcelMap} from "./parcel-map";
+import {DocumentReader} from "./reader";
 
 @Component({
   selector: "ui-icon",
@@ -305,7 +307,7 @@ class Draft implements AfterViewInit, OnDestroy {
 }
 @Component({
   selector: "land-workspace",
-  imports: [Icon, Twin, Draft, MatButtonModule],
+  imports: [Icon, Twin, Draft, MatButtonModule, DocumentReader, ParcelMap],
   template,
 })
 class Workspace implements OnDestroy {
@@ -453,10 +455,6 @@ class Workspace implements OnDestroy {
   }
 }
 async function start() {
-  if (location.origin !== "http://127.0.0.1:4180") {
-    location.replace("http://127.0.0.1:4180/" + location.hash);
-    return;
-  }
   session = await api<Session>("session");
   parcels.push(...(await api<typeof parcels>("parcels")));
   if (!parcels.length) throw Error("No parcels available");
