@@ -93,3 +93,10 @@ test("overview quick services and the twin button navigate", async ({ page }) =>
   await page.getByRole("button", { name: /Prepare a local draft/ }).click();
   await expect(page.getByRole("heading", { name: "Smart Deed Studio" })).toBeVisible();
 });
+test("escape closes the open mobile navigation", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByLabel("Open navigation").click();
+  await expect(page.locator("aside.open")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("aside.open")).toHaveCount(0);
+});

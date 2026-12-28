@@ -281,8 +281,15 @@ class Workspace implements OnDestroy {
   constructor() {
     this.route();
     window.addEventListener("hashchange", this.route);
+    window.addEventListener("keydown", this.onKey);
     this.loadDistricts();
   }
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && this.mobile) {
+      this.mobile = false;
+      this.cd.markForCheck();
+    }
+  };
   // Tamil Nadu state code used as the filter_code for the TNGIS district list.
   private loadDistricts() {
     fetch("/api/districts?lgd_code=" + TN_STATE_LGD)
@@ -300,6 +307,7 @@ class Workspace implements OnDestroy {
   }
   ngOnDestroy() {
     window.removeEventListener("hashchange", this.route);
+    window.removeEventListener("keydown", this.onKey);
   }
   go(page: string, idx = this.idx) {
     if (page === "Land Search" && this.page !== "Land Search" && !this.query)
