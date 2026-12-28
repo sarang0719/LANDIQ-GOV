@@ -100,3 +100,13 @@ test("escape closes the open mobile navigation", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("aside.open")).toHaveCount(0);
 });
+test("fraud detection page shows fixed rule checks with the disclaimer", async ({ page }) => {
+  await page.locator("nav").getByText("Fraud Detection").click();
+  await expect(page.getByText("Fixed rules over sample records, not fraud detection.")).toBeVisible();
+  await expect(page.locator("tbody tr")).toHaveCount(6);
+  const row = page.locator("tbody tr", { hasText: "216/3" });
+  await expect(row.getByText("Flag", { exact: true })).toHaveCount(3);
+  const clean = page.locator("tbody tr", { hasText: "43/2B" });
+  await expect(clean.getByText("OK", { exact: true })).toHaveCount(2);
+  await expect(clean.getByText("None on record")).toHaveCount(2);
+});

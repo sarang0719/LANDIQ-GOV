@@ -140,6 +140,7 @@ export const live = new Set([
   "Settings",
   "Document Verification",
   "Secure Document Vault",
+  "Fraud Detection",
 ]);
 export const stages = ["Submitted", "Verified", "Fee paid", "Registered"];
 export const applications = [
@@ -183,3 +184,31 @@ export const documents = [
   { ref: "DOC-TN-2026-1112", type: "Patta copy", survey: "216/3", status: "Under review", added: "2026-12-14" },
   { ref: "DOC-TN-2026-1119", type: "Encumbrance certificate", survey: "84/1B", status: "Not verified", added: "2026-12-19" },
 ];
+// Fixed, visible rules over the sample records. These are not fraud detection
+// and make no finding about any person or transaction.
+export function ruleChecks() {
+  return parcels.map((p) => {
+    const approval = approvals.find((a) => a.survey === p.survey);
+    const docs = documents.filter((d) => d.survey === p.survey);
+    const app = applications.find((a) => a.survey === p.survey);
+    return {
+      survey: p.survey,
+      boundary: p.review ? "Flag" : "OK",
+      approval: !approval
+        ? "None on record"
+        : approval.status === "Approved"
+          ? "OK"
+          : "Flag",
+      document: !docs.length
+        ? "None on record"
+        : docs.every((d) => d.status === "Verified")
+          ? "OK"
+          : "Flag",
+      application: !app
+        ? "None on record"
+        : app.stage >= stages.length - 1
+          ? "Registered"
+          : "In progress",
+    };
+  });
+}

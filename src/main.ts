@@ -28,6 +28,7 @@ import {
   users,
   securityEvents,
   documents,
+  ruleChecks,
 } from "./data";
 import type { mountTwin } from "./twin";
 import template from "./workspace.html?raw";
@@ -218,6 +219,7 @@ class Workspace implements OnDestroy {
   users = users;
   securityEvents = securityEvents;
   documents = documents;
+  ruleRows = ruleChecks();
   docRef = "";
   docChecked = false;
   docMatch: (typeof documents)[number] | null = null;
@@ -240,6 +242,7 @@ class Workspace implements OnDestroy {
       "Settings",
       "Document Verification",
       "Secure Document Vault",
+      "Fraud Detection",
     ].includes(this.page);
   }
   verifyApproval() {

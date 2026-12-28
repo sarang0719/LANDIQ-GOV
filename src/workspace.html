@@ -496,6 +496,39 @@
         Sample register only. Nothing is uploaded, stored or encrypted in this workspace; secure storage needs the backend milestone.
       </p>
     </section>
+    } @if(page==='Fraud Detection'){
+    <section class="records">
+      <div class="section-title"><h2>Sample record checks</h2></div>
+      <p class="note notice">
+        <strong>Fixed rules over sample records, not fraud detection.</strong>
+        Each flag comes from one visible rule: a boundary review flag, an approval that is not approved,
+        or a document that is not verified. No AI is used, and no flag is a finding about any person.
+      </p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Survey number</th>
+              <th>Boundary review</th>
+              <th>Approval</th>
+              <th>Document</th>
+              <th>Application</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(r of ruleRows;track r.survey){
+            <tr>
+              <td>{{r.survey}}</td>
+              <td><span class="tag" [class.pending]="r.boundary==='Flag'">{{r.boundary}}</span></td>
+              <td><span class="tag" [class.pending]="r.approval==='Flag'">{{r.approval}}</span></td>
+              <td><span class="tag" [class.pending]="r.document==='Flag'">{{r.document}}</span></td>
+              <td>{{r.application}}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
     } }}
     <p aria-live="polite">{{status}}</p>
   </main>

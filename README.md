@@ -21,6 +21,7 @@ Open the loopback address printed by Vite. The workspace loads its icons, fonts 
 - Inspect sample boundary review flags, export a text parcel report and calculate an estimate with a user-entered sample rate.
 - Read a sample ownership history for a selected parcel, check an approval reference against sample approvals, follow sample registration applications and review sample audit entries.
 - Check a sample document reference and browse a read-only sample document register. Nothing is uploaded or encrypted in this workspace.
+- See fixed rule checks over the sample records (boundary review, approval status, document verification, application stage). These are labelled as rules, not fraud detection.
 - Review read-only sample user accounts and security events, both clearly labelled as illustrative, and save a parcel boundary preference in this browser under Settings.
 
 Angular and TypeScript power the UI, with Tailwind CSS, Angular Material and GSAP. The full service menu follows the intended platform structure. The remaining services open a status page until their backend milestones are built.
