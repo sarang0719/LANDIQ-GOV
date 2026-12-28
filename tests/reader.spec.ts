@@ -78,3 +78,32 @@ test("map renders local survey polygons", async ({ page }) => {
     "125/2A",
   );
 });
+test("Tamil image and scanned PDF extraction",async({page,browser})=>{
+ const source=await browser.newPage({viewport:{width:1400,height:420}});
+ await source.setContent('<div style="background:white;color:black;padding:35px;font:40px Arial"><p>புல எண்: 125/2A</p><p>உரிமையாளர்: குமார்</p></div>');
+ const image=await source.screenshot();
+ await source.setContent('<img style="width:700px" src="data:image/png;base64,'+image.toString('base64')+'">');
+ const pdf=await source.pdf();await source.close();
+ await page.goto('/');await page.locator('nav').getByText('AI Document Reader',{exact:true}).click();
+ for(const file of [{name:'tamil.png',mimeType:'image/png',buffer:image},{name:'scan.pdf',mimeType:'application/pdf',buffer:pdf}]){
+ await page.getByLabel('Upload document').setInputFiles(file);
+ await expect(page.getByRole('status')).toContainText('Text extracted',{timeout:90000});
+ await expect(page.getByLabel('Extracted text')).toHaveValue(/125/);
+ await expect(page.getByLabel('Extracted text')).toHaveValue(/[அ-ஹ]/);
+ }
+});
+test("verification updates, bad uploads recover, labels are legible",async({page})=>{
+ await page.goto('/');await page.locator('nav').getByText('Document Verification',{exact:true}).click();
+ await page.getByLabel('Upload document').setInputFiles({name:'bad.pdf',mimeType:'application/pdf',buffer:Buffer.from('bad pdf')});
+ await expect(page.getByRole('status')).toContainText('Unable to read');
+ await expect(page.getByLabel('Upload document')).toBeEnabled();
+ const input=page.getByLabel('Extracted text');
+ await input.fill('Survey number: 125/2A\nOwner: Sample owner A');
+ await page.getByText('Check against local registry',{exact:true}).click();await expect(page.getByText('Owner text matches.',{exact:false})).toBeVisible();
+ await input.fill('புல எண்: ௧௨௫/௨A\nஉரிமையாளர்: Sample owner A');await expect(page.getByText('Record comparison',{exact:true})).toHaveCount(0);
+ await page.getByText('Check against local registry',{exact:true}).click();await expect(page.getByText('Owner text matches.',{exact:false})).toBeVisible();
+ await page.locator('nav').getByText('Land Search',{exact:true}).click();
+ await page.getByLabel('Focus survey').selectOption('216/3');
+ const label=page.locator('.survey-label').filter({hasText:'216/3'});
+ await expect(label).toBeVisible();expect(await label.evaluate(e=>getComputedStyle(e).fontSize)).toBe('15px');
+});

@@ -19,7 +19,7 @@ import { parcels } from "./data";
       >Extracted text<textarea
         aria-label="Extracted text"
         [value]="text"
-        (input)="text = $any($event.target).value"
+        (input)="text = $any($event.target).value; result = ''"
         rows="12"
       ></textarea>
     </label>
@@ -49,7 +49,9 @@ export class DocumentReader implements OnDestroy {
   closed = false;
   private cd = inject(ChangeDetectorRef);
   async upload(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = "";
     if (!file) return;
     this.text = "";
     this.result = "";
@@ -69,6 +71,7 @@ export class DocumentReader implements OnDestroy {
       const { createWorker } = await import("tesseract.js");
       const ocr = async (source: any) => {
         this.worker ??= await createWorker(["eng", "tam"]);
+        if(this.closed){await this.worker.terminate();throw Error("Reader closed")}
         return (await this.worker.recognize(source)).data.text;
       };
       if (file.type === "application/pdf") {
@@ -111,18 +114,17 @@ export class DocumentReader implements OnDestroy {
     } catch (e) {
       this.status = "Unable to read document. " + (e as Error).message;
     } finally {
-      await loading?.destroy();
-      await this.worker?.terminate();
+      await Promise.allSettled([loading?.destroy(), this.worker?.terminate()]);
       this.worker = undefined;
       this.busy = false;
-      this.cd.markForCheck();
+      if(!this.closed)this.cd.markForCheck();
     }
   }
   verify() {
-    const normalized = this.text.normalize("NFKC");
+    const normalized = this.text.normalize("NFKC").replace(/[௦-௯]/g, c=>String(c.charCodeAt(0)-0x0be6));
     const surveys = [
       ...normalized.matchAll(
-        /(?:survey\s*(?:no\.?|number)?|சர்வே\s*(?:எண்)?|புல\s*எண்)\s*[:.\-]?\s*(\d+(?:\s*\/\s*\d+[A-Za-z]?)?)/giu,
+        /(?:survey\s*(?:number|no\.?)?|சர்வே\s*(?:எண்)?|புல\s*எண்)\s*[:.\-]?\s*(\d+(?:\s*\/\s*\d+[A-Za-z]?)?)/giu,
       ),
     ].map((m) => m[1].replace(/\s/g, "").toUpperCase());
     const owner = normalized
@@ -145,7 +147,7 @@ export class DocumentReader implements OnDestroy {
               " · " +
               (!owner
                 ? "Owner not identified."
-                : owner.toLowerCase() === p.owner.toLowerCase()
+                : owner.replace(/\s+/g," ").toLowerCase() === p.owner.toLowerCase()
                   ? "Owner text matches."
                   : "Owner differs from recorded " + p.owner + ".");
       })
