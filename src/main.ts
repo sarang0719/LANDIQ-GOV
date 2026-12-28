@@ -27,6 +27,7 @@ import {
   historyFor,
   users,
   securityEvents,
+  documents,
 } from "./data";
 import type { mountTwin } from "./twin";
 import template from "./workspace.html?raw";
@@ -210,6 +211,15 @@ class Workspace implements OnDestroy {
   auditLog = auditLog;
   users = users;
   securityEvents = securityEvents;
+  documents = documents;
+  docRef = "";
+  docChecked = false;
+  docMatch: (typeof documents)[number] | null = null;
+  verifyDocument() {
+    const ref = this.docRef.trim().toUpperCase();
+    this.docMatch = documents.find((d) => d.ref === ref) ?? null;
+    this.docChecked = true;
+  }
   historyOf = historyFor;
   approvalRef = "";
   approvalChecked = false;
@@ -222,6 +232,8 @@ class Workspace implements OnDestroy {
       "User Management",
       "Security Operations",
       "Settings",
+      "Document Verification",
+      "Secure Document Vault",
     ].includes(this.page);
   }
   verifyApproval() {

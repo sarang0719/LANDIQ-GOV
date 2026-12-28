@@ -138,6 +138,8 @@ export const live = new Set([
   "User Management",
   "Security Operations",
   "Settings",
+  "Document Verification",
+  "Secure Document Vault",
 ]);
 export const stages = ["Submitted", "Verified", "Fee paid", "Registered"];
 export const applications = [
@@ -175,4 +177,9 @@ export const securityEvents = [
   { time: "2026-12-24 09:40", type: "Session", detail: "Local workspace opened", level: "Info" },
   { time: "2026-12-23 16:02", type: "Data check", detail: "Boundary review flagged for 109/1", level: "Warning" },
   { time: "2026-12-22 11:15", type: "Configuration", detail: "Official district lookup not configured", level: "Notice" },
+];
+export const documents = [
+  { ref: "DOC-TN-2026-1107", type: "Sale deed", survey: "125/2A", status: "Verified", added: "2026-12-10" },
+  { ref: "DOC-TN-2026-1112", type: "Patta copy", survey: "216/3", status: "Under review", added: "2026-12-14" },
+  { ref: "DOC-TN-2026-1119", type: "Encumbrance certificate", survey: "84/1B", status: "Not verified", added: "2026-12-19" },
 ];

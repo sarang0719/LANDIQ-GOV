@@ -237,3 +237,21 @@ test("settings preference persists across reloads", async ({ page }) => {
   await expect(page.getByLabel("Show parcel boundary by default")).not.toBeChecked();
   await page.getByLabel("Show parcel boundary by default").check();
 });
+test("document verification checks sample references only", async ({ page }) => {
+  await page.locator("nav").getByText("Document Verification").click();
+  await expect(page.getByLabel("Selected parcel")).toHaveCount(0);
+  await page.getByLabel("Document reference").fill("doc-tn-2026-1119");
+  await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await expect(page.getByText("Not verified", { exact: true })).toBeVisible();
+  await page.getByLabel("Document reference").fill("DOC-TN-0000-0000");
+  await page.getByRole("button", { name: "Verify", exact: true }).click();
+  await expect(
+    page.getByText("No matching document in the sample register."),
+  ).toBeVisible();
+});
+test("secure document vault lists sample register entries", async ({ page }) => {
+  await page.locator("nav").getByText("Secure Document Vault").click();
+  await expect(page.locator("tbody tr")).toHaveCount(3);
+  await expect(page.getByText("Patta copy")).toBeVisible();
+  await expect(page.getByText("Nothing is uploaded, stored or encrypted", { exact: false })).toBeVisible();
+});

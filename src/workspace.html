@@ -433,6 +433,62 @@
         Show parcel boundary by default
       </label>
     </section>
+    } @if(page==='Document Verification'){
+    <section class="panel">
+      <h2>Check a document reference</h2>
+      <p>Enter a reference from a sample document register.</p>
+      <form class="filters" (submit)="$event.preventDefault(); verifyDocument()">
+        <input
+          aria-label="Document reference"
+          placeholder="DOC-TN-2026-1107"
+          [value]="docRef"
+          (input)="docRef=$any($event.target).value"
+        />
+        <button class="primary" type="submit">Verify</button>
+      </form>
+      @if(docMatch){
+      <dl>
+        <div><dt>Reference</dt><dd>{{docMatch.ref}}</dd></div>
+        <div><dt>Type</dt><dd>{{docMatch.type}}</dd></div>
+        <div><dt>Survey number</dt><dd>{{docMatch.survey}}</dd></div>
+        <div><dt>Status</dt><dd>{{docMatch.status}}</dd></div>
+      </dl>
+      } @else if(docChecked){
+      <p class="empty">No matching document in the sample register.</p>
+      }
+      <p class="note">Lookup against sample references only. Not a legal verification.</p>
+    </section>
+    } @if(page==='Secure Document Vault'){
+    <section class="records">
+      <div class="section-title"><h2>Sample document register</h2></div>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Type</th>
+              <th>Survey number</th>
+              <th>Status</th>
+              <th>Added</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for(d of documents;track d.ref){
+            <tr>
+              <td>{{d.ref}}</td>
+              <td>{{d.type}}</td>
+              <td>{{d.survey}}</td>
+              <td><span class="tag" [class.pending]="d.status!=='Verified'">{{d.status}}</span></td>
+              <td>{{d.added}}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        Sample register only. Nothing is uploaded, stored or encrypted in this workspace; secure storage needs the backend milestone.
+      </p>
+    </section>
     } }}
     <p aria-live="polite">{{status}}</p>
   </main>
