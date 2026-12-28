@@ -120,9 +120,15 @@ function save(key: string, value: unknown) {
 @Component({
   selector: "draft-editor",
   template: `<div class="editor-tools">
-      <button (click)="editor?.chain().focus().toggleBold().run()">
+      <button
+        (mousedown)="$event.preventDefault()"
+        (click)="editor?.chain().toggleBold().focus().run()"
+      >
         <b>Bold</b></button
-      ><button (click)="editor?.chain().focus().toggleItalic().run()">
+      ><button
+        (mousedown)="$event.preventDefault()"
+        (click)="editor?.chain().toggleItalic().focus().run()"
+      >
         <i>Italic</i></button
       ><span>{{ status }}</span>
     </div>

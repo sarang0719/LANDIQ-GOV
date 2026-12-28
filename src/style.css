@@ -769,3 +769,11 @@ footer span {
   margin: 14px 0 0;
   font-size: 13px;
 }
+.notice {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-left: 3px solid #4f7758;
+  background: #eef5f0;
+  color: #1c4437;
+  font-size: 14px;
+}
